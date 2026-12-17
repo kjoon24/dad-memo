@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아버지의 메모 앨범</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="손글씨 메모 사진과 옮겨 적은 글을 나란히 보는 가족용 앨범입니다. 연도와 주제로 걸러 보고 낱말로 찾을 수 있으며, 메모를 누르면 원본 사진과 글이 함께 열립니다. 짙은 초록 바탕에 메모지 사진이 놓인 표지와 사진 카드 목록으로 된 디지털 스크랩북입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121715);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6862,#a3b0a8);
+--green:#1d4a37;--green2:light-dark(#e7f0ea,#1f2b25);--line:light-dark(#dfe5e1,#2c3832);
+--red:#c9413a;--card:light-dark(#fff,#18201c);--chip:light-dark(#f1f4f2,#202a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+h1,h2,.serif{font-family:"Gowun Batang",serif}
+a{color:inherit}
+
+/* 표지 */
+.hero{background:var(--green);color:#f3f7f4;padding:28px 18px 34px;overflow:hidden}
+.hero-in{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700}
+.hero p{margin:0;color:#cfe0d6;font-size:16px;max-width:30em}
+.hero .stat{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 18px;color:#e6f0ea;font-size:15px}
+.hero .stat b{font-size:22px;color:#fff;margin-right:4px}
+.notes{position:relative;height:clamp(190px,40vw,300px)}
+.notes img{position:absolute;width:44%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;box-shadow:0 10px 24px rgba(0,0,0,.35);border:5px solid #fff;background:#fff}
+.notes img:nth-child(1){left:2%;top:10%;transform:rotate(-7deg)}
+.notes img:nth-child(2){left:30%;top:0;transform:rotate(3deg);z-index:2}
+.notes img:nth-child(3){left:55%;top:14%;transform:rotate(9deg)}
+@media(max-width:640px){.hero-in{grid-template-columns:1fr}.notes{height:200px;max-width:360px}}
+
+/* 거르기 */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1240px;margin:auto;padding:10px 16px 8px}
+.search{display:flex;gap:8px}
+.search input{flex:1;height:44px;border:1px solid var(--line);border-radius:22px;padding:0 16px;background:var(--card);font-size:16px}
+.search input:focus,.chip:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 60%,transparent);outline-offset:2px}
+.row{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.chip small{opacity:.7;margin-left:4px}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);padding-top:6px}
+.link{background:none;border:0;padding:8px 0;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:36px}
+
+/* 목록 */
+main{max-width:1240px;margin:auto;padding:16px}
+.ygroup h2{font-size:26px;margin:18px 0 10px;display:flex;align-items:baseline;gap:10px}
+.ygroup h2 span{font-family:"Noto Sans KR";font-size:14px;color:var(--mute);font-weight:400}
+.motto{margin:-4px 0 12px;color:var(--green);font-family:"Gowun Batang",serif;font-size:16px}
+:root[data-theme=dark] .motto{color:#9fd0b4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .motto{color:#9fd0b4}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;padding:0}
+.card:hover{border-color:color-mix(in srgb,var(--green) 50%,var(--line))}
+.card img{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--green2);display:block}
+.card .c{padding:9px 11px 12px}
+.card .d{font-size:13px;color:var(--mute)}
+.card .t{font-family:"Gowun Batang",serif;font-weight:700;font-size:16px;line-height:1.35;margin:2px 0 6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:12.5px;padding:1px 8px;border-radius:10px;background:var(--green2);color:var(--ink)}
+.empty{padding:60px 0;text-align:center;color:var(--mute)}
+footer{max-width:1240px;margin:20px auto 0;padding:20px 16px 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+
+/* 자세히 */
+.view{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
+.view.open{display:flex}
+.vtop{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.vtop .sp{flex:1;text-align:center;font-size:14px;color:var(--mute)}
+.ib{height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:15px}
+.ib:disabled{opacity:.35;cursor:default}
+.vbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.pair{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:20px 18px 40px}
+.photo{position:sticky;top:12px;align-self:start}
+.photo img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:8px;background:var(--green2);cursor:zoom-in;display:block}
+.photo .hint{font-size:13px;color:var(--mute);margin-top:6px;text-align:center}
+.text .d{color:var(--mute);font-size:15px}
+.text h2{font-size:clamp(24px,4vw,32px);line-height:1.2;margin:4px 0 10px}
+.text .tags{margin-bottom:18px}
+.text .tag{font-size:13.5px;padding:3px 10px;cursor:pointer;border:0}
+.body p{margin:0 0 .7em;font-size:17px;line-height:1.75;white-space:pre-wrap;font-family:"Gowun Batang",serif}
+.body p.li{padding-left:1em;text-indent:-1em}
+.note{margin-top:18px;padding:12px 14px;border-left:3px solid var(--red);background:var(--chip);font-size:14.5px;color:var(--mute);border-radius:0 8px 8px 0}
+.note b{color:var(--ink);font-weight:500}
+@media(max-width:760px){.pair{grid-template-columns:1fr;gap:16px;padding:12px 14px 40px}.photo{position:static}.photo img{max-height:70vh}}
+
+/* 잠금 */
+.lock{position:fixed;inset:0;z-index:50;background:var(--green);color:#f3f7f4;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock form{width:100%;max-width:360px}
+.lock h1{font-size:clamp(32px,8vw,44px);margin:0 0 10px}
+.lock p{color:#cfe0d6;margin:0 0 18px}
+.lock input[type=password]{width:100%;height:48px;border-radius:24px;border:0;padding:0 18px;font-size:16px;color:#111;background:#fff}
+.lock button{margin-top:10px;width:100%;height:48px;border-radius:24px;border:0;background:#fff;color:var(--green);font-weight:700;cursor:pointer}
+.lock label{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:#cfe0d6;min-height:44px}
+.lock .err{color:#ffd2cc;min-height:1.6em;margin-top:8px;font-size:14px}
+.lock.hide{display:none}
+
+/* 크게 보기 */
+.zoom{position:fixed;inset:0;z-index:30;background:#000;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom.open{display:block}
+.zoom img{display:block;width:200%;max-width:none;margin:auto}
+.zoom.fit img{width:100%;height:100%;object-fit:contain}
+.zclose{position:fixed;top:10px;right:10px;z-index:31;display:none}
+.zoom.open~.zclose{display:block}
+.zclose button{background:rgba(255,255,255,.9);color:#111;border:0}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<div class="lock" id="lock"><form id="lf"><h1>아버지의 메모</h1><p>가족만 보는 앨범이에요. 비밀번호를 넣어 주세요.</p>
+<input type="password" id="pw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호">
+<label><input type="checkbox" id="remember"> 이 기기에서 기억하기</label>
+<button type="submit" id="go">열기</button><div class="err" id="err" role="alert"></div></form></div>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <h1>아버지의 메모</h1>
+      <p>2021년부터 아버지께서 메모지와 노트에 손으로 적으신 글을 모았습니다. 메모를 누르면 원본 사진과 옮겨 적은 글이 함께 열립니다.</p>
+      <div class="stat" id="stat"></div>
+    </div>
+    <div class="notes" id="notes" aria-hidden="true"></div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="search"><input id="q" type="search" placeholder="낱말로 찾기 (예: 감사, 겸손, 신명기)" aria-label="낱말로 찾기"></div>
+    <div class="row" id="years" role="group" aria-label="연도"></div>
+    <div class="row" id="topics" role="group" aria-label="주제"></div>
+    <div class="meta"><span id="count"></span><span><button class="link" id="reset" hidden>거르기 지우기</button> <button class="link" id="sort"></button></span></div>
+  </div>
+</div>
+
+<main id="list"></main>
+
+<footer>
+  원본은 아버지의 메모 사진이고, 글은 사진을 보고 옮겨 적었습니다. 잘 안 읽히는 글자는 [?]로, 날짜가 없거나 흐린 메모는 "추정"으로 표시했습니다. 주제는 찾기 쉽도록 붙인 것이라 메모 하나에 여러 개가 붙기도 합니다. <button class="link" id="forget">이 기기에서 잠그기</button>
+</footer>
+
+<section class="view" id="view" aria-modal="true" role="dialog" aria-label="메모 자세히 보기">
+  <div class="vtop">
+    <button class="ib" id="close" aria-label="목록으로">← 목록</button>
+    <span class="sp" id="pos"></span>
+    <button class="ib" id="prev" aria-label="이전 메모">‹ 이전</button>
+    <button class="ib" id="next" aria-label="다음 메모">다음 ›</button>
+  </div>
+  <div class="vbody" id="vbody"></div>
+</section>
+
+<div class="zoom" id="zoom"><img id="zimg" alt=""></div>
+<div class="zclose"><button class="ib" id="zclose">닫기 ✕</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOPICS=['기도','감사·찬양','겸손','사랑·용서','믿음·신앙생활','구원·복음','성령·하나님','성경 공부','교회','삶·가족','책·필사','표어·새해'];
+const MOTTO={2021:'모든것을 하나님께 맡기고 서로 사랑하자',2024:'하나님 힘으로 살자 (말씀으로, 기도로, 예배로)',2025:'하나님 안에서 살자 (감사. 기도. 예배)',2026:'하나님 품안에서 살자 (참된왕으로 모시고)'};
+let D=[],shown=[];
+let st={y:null,g:null,q:'',old:true};
+try{Object.assign(st,JSON.parse(localStorage.getItem('memo-filter')||'{}'));st.q=''}catch(e){}
+const save=()=>{try{localStorage.setItem('memo-filter',JSON.stringify({y:st.y,g:st.g,old:st.old}))}catch(e){}};
+let KEY=null;const cache={};
+const pad=i=>String(i).padStart(3,'0');
+async function dec(path){const b=new Uint8Array(await (await fetch(path)).arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))}
+function img(path){return cache[path]||(cache[path]=dec(path).then(x=>URL.createObjectURL(new Blob([x],{type:'image/jpeg'}))))}
+const P=i=>'enc/p/'+pad(i)+'.bin', T=i=>'enc/t/'+pad(i)+'.bin';
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);img(e.target.dataset.src).then(u=>e.target.src=u)}},{rootMargin:'400px'});
+const hook=root=>root.querySelectorAll('img[data-src]:not([src])').forEach(el=>io.observe(el));
+
+function chips(){
+  const years=[...new Set(D.map(m=>m.y))];
+  const cy=y=>D.filter(m=>m.y===y).length, cg=g=>D.filter(m=>m.g.includes(g)).length;
+  $('years').innerHTML=`<button class="chip" data-y="" aria-pressed="${st.y==null}">모든 연도</button>`+years.map(y=>`<button class="chip" data-y="${y}" aria-pressed="${st.y===y}">${y}년<small>${cy(y)}</small></button>`).join('');
+  $('topics').innerHTML=`<button class="chip" data-g="" aria-pressed="${st.g==null}">모든 주제</button>`+TOPICS.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${st.g===g}">${esc(g)}<small>${cg(g)}</small></button>`).join('');
+}
+function match(m){
+  if(st.y!=null&&m.y!==st.y)return false;
+  if(st.g&&!m.g.includes(st.g))return false;
+  if(st.q){const q=st.q.toLowerCase();const hay=(m.d+' '+m.t+' '+m.b.join(' ')+' '+m.g.join(' ')).toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false}
+  return true;
+}
+function render(){
+  shown=D.filter(match);
+  if(!st.old)shown=shown.slice().reverse();
+  $('count').textContent=shown.length===D.length?`메모 ${D.length}편`:`메모 ${shown.length}편 (전체 ${D.length}편 중)`;
+  $('sort').textContent=st.old?'오래된 순 ▾':'최근 순 ▾';
+  $('reset').hidden=!(st.y!=null||st.g||st.q);
+  if(!shown.length){$('list').innerHTML='<div class="empty">맞는 메모가 없습니다. 거르기를 바꿔 보세요.</div>';return}
+  const groups=[];for(const m of shown){let g=groups[groups.length-1];if(!g||g.y!==m.y)groups.push(g={y:m.y,ms:[]});g.ms.push(m)}
+  $('list').innerHTML=groups.map(g=>`<section class="ygroup"><h2>${g.y}년 <span>${g.ms.length}편</span></h2>${MOTTO[g.y]?`<div class="motto">그해 표어 · ${esc(MOTTO[g.y])}</div>`:''}<div class="grid">${g.ms.map(card).join('')}</div></section>`).join('');hook($('list'));
+}
+const card=m=>`<button class="card" data-i="${m.i}"><img data-src="${T(m.i)}" alt="${esc(m.t)} 메모 사진"><div class="c"><div class="d">${esc(m.d)}</div><div class="t">${esc(m.t)}</div><div class="tags">${m.g.map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div></div></button>`;
+
+let cur=-1;
+function open(i){
+  const m=D[i];if(!m)return;cur=i;
+  const k=shown.findIndex(x=>x.i===i), list=k<0?D:shown, kk=k<0?i:k;
+  $('pos').textContent=`${kk+1} / ${list.length}`;
+  $('prev').disabled=kk<=0;$('next').disabled=kk>=list.length-1;
+  $('prev').dataset.to=list[kk-1]?.i??'';$('next').dataset.to=list[kk+1]?.i??'';
+  const body=m.b.map(l=>`<p${/^[•\-–]/.test(l)?' class="li"':''}>${esc(l)}</p>`).join('');
+  $('vbody').innerHTML=`<div class="pair"><div class="photo"><img alt="${esc(m.t)} 원본 메모 사진" id="big"><div class="hint">사진을 누르면 크게 볼 수 있어요</div></div>
+  <div class="text"><div class="d">${esc(m.d)}</div><h2>${esc(m.t)}</h2><div class="tags">${m.g.map(g=>`<button class="tag" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+  <div class="body">${body}</div>${m.n.map(n=>`<div class="note"><b>옮긴이 메모</b> · ${esc(n)}</div>`).join('')}</div></div>`;
+  $('vbody').scrollTop=0;img(P(i)).then(u=>{if(cur===i&&$('big'))$('big').src=u});
+  $('view').classList.add('open');document.body.style.overflow='hidden';
+  const h='#m-'+i;if(location.hash!==h)history.replaceState(null,'',h);
+}
+function close(){
+  $('view').classList.remove('open');document.body.style.overflow='';
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  const el=document.querySelector(`.card[data-i="${cur}"]`);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
+}
+function fromHash(){const m=/^#m-(\d+)$/.exec(location.hash);if(m)open(+m[1]);else if($('view').classList.contains('open'))close()}
+
+$('years').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.y=b.dataset.y?+b.dataset.y:null;save();chips();render()});
+$('topics').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.g=b.dataset.g||null;save();chips();render()});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value.trim();render()},150)});
+$('sort').addEventListener('click',()=>{st.old=!st.old;save();render()});
+$('reset').addEventListener('click',()=>{st.y=null;st.g=null;st.q='';$('q').value='';save();chips();render()});
+$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)});
+$('close').addEventListener('click',close);
+$('prev').addEventListener('click',e=>{const t=e.currentTarget.dataset.to;if(t!=='')open(+t)});
+$('next').addEventListener('click',e=>{const t=e.currentTarget.dataset.to;if(t!=='')open(+t)});
+$('vbody').addEventListener('click',e=>{
+  if(e.target.id==='big'){$('zimg').src=e.target.src;$('zoom').className='zoom open fit'}
+  const g=e.target.closest('.tag[data-g]');if(g){st.g=g.dataset.g;st.y=null;save();chips();render();close();window.scrollTo({top:document.querySelector('.bar').offsetTop})}
+});
+$('zoom').addEventListener('click',()=>{$('zoom').classList.toggle('fit')});
+$('zclose').addEventListener('click',()=>{$('zoom').className='zoom'});
+addEventListener('keydown',e=>{
+  if($('zoom').classList.contains('open')){if(e.key==='Escape')$('zoom').className='zoom';return}
+  if(!$('view').classList.contains('open'))return;
+  if(e.key==='Escape')close();
+  if(e.key==='ArrowLeft')$('prev').click();
+  if(e.key==='ArrowRight')$('next').click();
+});
+addEventListener('hashchange',fromHash);
+$('forget').addEventListener('click',()=>{try{localStorage.removeItem('memo-key')}catch(e){}location.reload()});
+
+async function unlock(pw,remember){
+  const meta=await (await fetch('enc/meta.json')).json();
+  const salt=new Uint8Array(meta.salt.match(/../g).map(h=>parseInt(h,16)));
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:meta.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+  const d=JSON.parse(new TextDecoder().decode(await dec('enc/data.bin')));
+  if(remember){try{localStorage.setItem('memo-key',JSON.stringify(await crypto.subtle.exportKey('jwk',KEY))+'|'+meta.salt)}catch(e){}}
+  start(d);
+}
+async function tryRemembered(){
+  try{const [j,salt]=(localStorage.getItem('memo-key')||'').split('|');if(!j)return;
+    const meta=await (await fetch('enc/meta.json')).json();if(meta.salt!==salt)return;
+    KEY=await crypto.subtle.importKey('jwk',JSON.parse(j),{name:'AES-GCM'},false,['decrypt']);
+    start(JSON.parse(new TextDecoder().decode(await dec('enc/data.bin'))));}catch(e){KEY=null}
+}
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const pw=$('pw').value;if(!pw)return;
+  $('go').disabled=true;$('go').textContent='여는 중…';$('err').textContent='';
+  try{await unlock(pw,$('remember').checked)}catch(x){KEY=null;$('err').textContent='비밀번호가 맞지 않아요. 다시 넣어 주세요.'}
+  $('go').disabled=false;$('go').textContent='열기'});
+tryRemembered();
+function start(d){
+  $('lock').classList.add('hide');
+  D=d;
+  const years=[...new Set(D.map(m=>m.y))];
+  $('stat').innerHTML=`<span><b>${D.length}</b>편</span><span><b>${years.length}</b>해 (${years[0]}–${years[years.length-1]})</span><span><b>${TOPICS.length}</b>가지 주제</span>`;
+  $('notes').innerHTML=[136,132,125].map(i=>`<img data-src="${T(i)}" alt="">`).join('');hook($('notes'));
+  chips();render();fromHash();
+}
+}
+</script>
+</body>
+</html>
