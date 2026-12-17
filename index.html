@@ -133,7 +133,7 @@ footer{max-width:1240px;margin:20px auto 0;padding:20px 16px 40px;color:var(--mu
     <div class="search"><input id="q" type="search" placeholder="낱말로 찾기 (예: 감사, 겸손, 신명기)" aria-label="낱말로 찾기"></div>
     <div class="row" id="years" role="group" aria-label="연도"></div>
     <div class="row" id="topics" role="group" aria-label="주제"></div>
-    <div class="meta"><span id="count"></span><span><button class="link" id="reset" hidden>거르기 지우기</button> <button class="link" id="sort"></button></span></div>
+    <div class="meta"><span id="count"></span><span><button class="link" id="reset" hidden>거르기 지우기</button></span></div>
   </div>
 </div>
 
@@ -188,9 +188,9 @@ function match(m){
 }
 function render(){
   shown=D.filter(match);
-  if(!st.old)shown=shown.slice().reverse();
+  shown.sort((x,y)=>y.y-x.y||x.i-y.i);
   $('count').textContent=shown.length===D.length?`메모 ${D.length}편`:`메모 ${shown.length}편 (전체 ${D.length}편 중)`;
-  $('sort').textContent=st.old?'오래된 순 ▾':'최근 순 ▾';
+  
   $('reset').hidden=!(st.y!=null||st.g||st.q);
   if(!shown.length){$('list').innerHTML='<div class="empty">맞는 메모가 없습니다. 거르기를 바꿔 보세요.</div>';return}
   const groups=[];for(const m of shown){let g=groups[groups.length-1];if(!g||g.y!==m.y)groups.push(g={y:m.y,ms:[]});g.ms.push(m)}
@@ -223,7 +223,7 @@ function fromHash(){const m=/^#m-(\d+)$/.exec(location.hash);if(m)open(+m[1]);el
 $('years').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.y=b.dataset.y?+b.dataset.y:null;save();chips();render()});
 $('topics').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.g=b.dataset.g||null;save();chips();render()});
 let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value.trim();render()},150)});
-$('sort').addEventListener('click',()=>{st.old=!st.old;save();render()});
+
 $('reset').addEventListener('click',()=>{st.y=null;st.g=null;st.q='';$('q').value='';save();chips();render()});
 $('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)});
 $('close').addEventListener('click',close);
