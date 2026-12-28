@@ -1,4 +1,5 @@
-import { init, onUser, signIn, lock, watchMemos, image, addMemo, editMemo } from './store.js';
+import { init, onUser, signIn, lock, watchMemos, image, newId, addMemo, editMemo } from './store.js';
+import { keep, forget, send } from './backup.js';
 import { shrink } from './image.js';
 
 const $ = id => document.getElementById(id);
@@ -103,6 +104,7 @@ function open(id, keepScroll) {
   $('vbody').innerHTML = `<div class="pair"><div class="photo"><img alt="${esc(title(m))} 원본 메모 사진" id="big" data-src="photos/${esc(id)}"><div class="hint">사진을 누르면 크게 볼 수 있어요</div></div>
   <div class="text"><div class="d">${esc(m.d)}</div><h2>${esc(title(m))}</h2><div class="tags">${m.g.map(g => `<button class="tag" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
   <div class="body">${body}</div>${(m.n ?? []).map(n => `<div class="note"><b>옮긴이 메모</b> · ${esc(n)}</div>`).join('')}
+  ${m.bak ? '<p class="kept">원본 사진이 드라이브에 보관되어 있어요.</p>' : ''}
   ${m.up ? '<div class="edit"><button class="ib" data-edit>날짜·제목·글 고치기</button></div>' : ''}</div></div>`;
   $('vbody').scrollTop = keepScroll ? top : 0;
   load($('big'));
@@ -181,13 +183,18 @@ async function upload() {
     let small;
     try { small = await shrink(d.file); } catch { failed = '이 사진은 열 수 없어요. 빼고 다시 올려 주세요.'; break; }
     try {
-      last = await patient(addMemo({ ...dateFields(d.date), t: d.t.trim(), g: [], b: [], n: [] }, small));
+      const id = newId();
+      await keep(id, d.file).catch(e => console.error('원본 간직', e));
+      try { await patient(addMemo(id, { ...dateFields(d.date), t: d.t.trim(), g: [], b: [], n: [] }, small)); }
+      catch (e) { forget(id).catch(console.error); throw e; }
+      last = id;
     } catch (e) { console.error(e); failed = '올리지 못했어요. 잠시 뒤 다시 눌러 주세요.'; break; }
     URL.revokeObjectURL(d.url);
     drafts.shift();
   }
   busy = false;
   $('sbody').inert = false;
+  if (last) backup();
   if (failed) {
     const sent = total - drafts.length;
     showDrafts();
@@ -197,6 +204,14 @@ async function upload() {
   sheet(`<div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
     <h2>메모 ${total}장을 올렸어요</h2><p>가족 모두 바로 볼 수 있어요.</p>
     <div class="pick"><button class="big" data-see="${esc(last)}">올린 메모 보기</button><button class="big sub" data-more>더 올리기</button></div></div>`);
+}
+
+function backup() {
+  send((left, stuck) => {
+    $('bk').hidden = !left;
+    $('bk').textContent = stuck ? `원본 사진 ${left}장은 아직 드라이브에 못 보냈어요. 앱을 열어 두면 다시 보내요.`
+      : `원본 사진 ${left}장을 드라이브에 보관하는 중이에요. 앱을 잠시 열어 두세요.`;
+  });
 }
 
 function edit(id) {
@@ -285,6 +300,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') $('next').click();
 });
 addEventListener('hashchange', fromHash);
+addEventListener('online', () => { if (stop) backup(); });
 addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
 
 /* ---- 들어가기 ---- */
@@ -306,12 +322,14 @@ $('lf').addEventListener('submit', async e => {
   $('go').textContent = '열기';
 });
 
-await init();
 let stop = null;
+await init();
 onUser(user => {
   stop?.();
   stop = null;
   $('lock').classList.toggle('hide', !!user);
   $('lf').hidden = !!user;
-  if (user) stop = watchMemos(update, e => { console.error(e); $('list').innerHTML = '<div class="empty">메모를 불러오지 못했어요. 새로고침해 주세요.</div>'; });
+  if (!user) return;
+  stop = watchMemos(update, e => { console.error(e); $('list').innerHTML = '<div class="empty">메모를 불러오지 못했어요. 새로고침해 주세요.</div>'; });
+  backup();
 });

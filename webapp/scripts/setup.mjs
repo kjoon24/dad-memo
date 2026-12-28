@@ -31,7 +31,7 @@ async function pickProject() {
 }
 
 const project = await pickProject();
-console.log(`\n[1/6] ${project} 준비`);
+console.log(`\n[1/7] ${project} 준비`);
 gcloud('services', 'enable', 'firebase.googleapis.com', 'firestore.googleapis.com', 'firebaserules.googleapis.com',
   'firebasehosting.googleapis.com', 'identitytoolkit.googleapis.com', `--project=${project}`);
 
@@ -43,13 +43,13 @@ async function api(url, method = 'GET', body) {
   return json;
 }
 
-console.log('[2/6] 메모를 담을 데이터베이스');
+console.log('[2/7] 메모를 담을 데이터베이스');
 const dbs = JSON.parse(gcloud('firestore', 'databases', 'list', `--project=${project}`, '--format=json'));
 if (!dbs.some(d => d.name.endsWith('/(default)'))) {
   gcloud('firestore', 'databases', 'create', '--database=(default)', '--location=asia-northeast3', '--type=firestore-native', `--project=${project}`);
 }
 
-console.log('[3/6] 가족 비밀번호');
+console.log('[3/7] 가족 비밀번호');
 const authConfig = `https://identitytoolkit.googleapis.com/admin/v2/projects/${project}/config`;
 for (;;) {
   try { await api(authConfig); break; } catch (e) {
@@ -78,7 +78,7 @@ if (found) {
   await api(accounts, 'POST', { email: FAMILY, password, emailVerified: true });
 }
 
-console.log('[4/6] 웹앱 등록');
+console.log('[4/7] 웹앱 등록');
 const fb = `https://firebase.googleapis.com/v1beta1/projects/${project}/webApps`;
 const findApp = async () => (await api(fb)).apps?.find(a => a.displayName === APP_NAME);
 let app = await findApp();
@@ -90,7 +90,7 @@ if (!app) {
 const { apiKey, authDomain, projectId, appId } = await api(`${fb}/${app.appId}/config`);
 await writeFile(new URL('../public/config.json', import.meta.url), JSON.stringify({ apiKey, authDomain, projectId, appId }));
 
-console.log('[5/6] 웹앱 올리기');
+console.log('[5/7] 웹앱 올리기');
 run('npm', ['run', 'build']);
 const deploy = () => run('npx', ['firebase', 'deploy', '--only', 'firestore:rules,hosting', '--project', project]);
 try { deploy(); } catch {
@@ -99,7 +99,7 @@ try { deploy(); } catch {
   deploy();
 }
 
-console.log('[6/6] 지금까지의 메모 옮기기');
+console.log('[6/7] 지금까지의 메모 옮기기');
 const base = 'https://firestore.googleapis.com';
 const seeded = await api(`${base}/v1/projects/${project}/databases/(default)/documents:runAggregationQuery`, 'POST', {
   structuredAggregationQuery: {
@@ -117,5 +117,18 @@ if (+seeded[0].result.aggregateFields.n.integerValue >= 151) {
   }
   await seed({ base, headers, project, password: old, log: (n, all) => process.stdout.write(`\r  ${n}/${all}`) });
   console.log();
+}
+console.log('[7/7] 원본 사진을 드라이브에 백업');
+const setting = `${base}/v1/projects/${project}/databases/(default)/documents/settings/backup`;
+const now = await api(setting).then(d => d.fields?.url?.stringValue, e => { if (e.status === 404) return null; throw e; });
+if (!now) console.log(`  백업 스크립트의 PROJECT 자리에 넣을 값: ${project}`);
+for (;;) {
+  const url = await ask(now ? '  새 백업 주소 (그대로 두려면 Enter): ' : '  앱스 스크립트 웹 앱 주소 (나중에 하려면 Enter): ');
+  if (!url) break;
+  const text = /^https:\/\/script\.google\.com\/.+\/exec$/.test(url) ? await fetch(url).then(r => r.text(), () => '') : '';
+  if (text.trim() !== 'dad-memo backup ready') { console.log('  이 주소에서 백업 스크립트가 응답하지 않아요. 주소와 "액세스 권한: 모든 사용자"를 확인해 주세요.'); continue; }
+  await api(setting, 'PATCH', { fields: { url: { stringValue: url } } });
+  console.log('  백업을 켰어요.');
+  break;
 }
 console.log(`\n다 됐어요! 앨범 주소: https://${project}.web.app`);

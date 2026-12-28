@@ -50,14 +50,18 @@ export function image(kind, id) {
   return urls.get(key);
 }
 
-export async function addMemo(memo, { photo, thumb }) {
-  const ref = doc(collection(db, 'memos'));
+export const newId = () => doc(collection(db, 'memos')).id;
+
+export async function addMemo(id, memo, { photo, thumb }) {
+  const ref = doc(db, 'memos', id);
   const batch = writeBatch(db);
   batch.set(ref, { ...memo, up: true, at: serverTimestamp() });
   batch.set(doc(db, 'photos', ref.id), { img: Bytes.fromUint8Array(photo) });
   batch.set(doc(db, 'thumbs', ref.id), { img: Bytes.fromUint8Array(thumb) });
   await batch.commit();
-  return ref.id;
 }
+
+export const idToken = () => auth.currentUser.getIdToken();
+export const backupUrl = async () => (await getDoc(doc(db, 'settings', 'backup'))).data()?.url;
 
 export const editMemo = (id, patch) => updateDoc(doc(db, 'memos', id), patch);

@@ -74,6 +74,14 @@ test('처음 옮겨 온 메모는 바뀌지 않는다', async () => {
   await denied(upload(family.db, '000'));
 });
 
+test('백업 주소는 가족이 읽기만 한다', async () => {
+  const ref = doc(family.db, 'settings', 'backup');
+  await getDoc(ref);
+  await denied(setDoc(ref, { url: 'https://x.example' }));
+  await denied(getDoc(doc(stranger.db, 'settings', 'backup')));
+  await updateDoc(doc(family.db, 'memos', 'new1'), { bak: true });
+});
+
 test('모양이 다른 메모와 너무 큰 사진은 막는다', async () => {
   await denied(upload(family.db, 'bad1', { ...memo(), extra: 1 }));
   await denied(upload(family.db, 'bad2', memo(), 1_000_001));
