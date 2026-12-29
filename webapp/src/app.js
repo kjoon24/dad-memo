@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TOPICS = ['기도', '감사·찬양', '겸손', '사랑·용서', '믿음·신앙생활', '구원·복음', '성령·하나님', '성경 공부', '교회', '삶·가족', '책·필사', '표어·새해'];
 
+const RECENT = 7 * 24 * 60 * 60 * 1000; // 올린 지 일주일까지 '최근 올린 메모'에 둔다
+
 let D = [], shown = [], cur = null;
 const st = { y: null, g: null, q: '' };
 const title = m => m.t || '제목 없는 메모';
@@ -71,7 +73,7 @@ function render() {
     if (groups.at(-1)?.y !== m.y) groups.push({ y: m.y, ms: [] });
     groups.at(-1).ms.push(m);
   }
-  const recent = filtering ? [] : D.filter(m => m.up).sort((a, b) => b.at.toMillis() - a.at.toMillis()).slice(0, 10);
+  const recent = filtering ? [] : D.filter(m => m.up && m.at.toMillis() > Date.now() - RECENT).sort((a, b) => b.at.toMillis() - a.at.toMillis());
   const motto = y => D.find(m => !m.up && m.d === `${y}년 표어`)?.t.replace(/^\d{4}\s*/, '');
   $('list').innerHTML = (recent.length ? `<section class="recent"><h2>최근 올린 메모</h2><div class="strip">${recent.map(card).join('')}</div></section>` : '')
     + groups.map(g => `<section class="ygroup"><h2>${g.y}년 <span>${g.ms.length}편</span></h2>${motto(g.y) ? `<div class="motto">그해 표어 · ${esc(motto(g.y))}</div>` : ''}<div class="grid">${g.ms.map(card).join('')}</div></section>`).join('');
