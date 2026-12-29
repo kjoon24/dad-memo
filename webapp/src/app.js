@@ -1,5 +1,6 @@
 import { init, onUser, signIn, lock, watchMemos, image, newId, addMemo, editMemo } from './store.js';
-import { keep, forget, send } from './backup.js';
+import { keep, forget, send, fetchTexts } from './backup.js';
+import { parseTranscript } from './transcript.js';
 import { shrink } from './image.js';
 
 const $ = id => document.getElementById(id);
@@ -79,6 +80,7 @@ function render() {
 
 function update(all) {
   D = all.filter(m => !m.hidden).sort(order);
+  pullTexts();
   const years = yearsOf();
   $('stat').innerHTML = D.length ? `<span><b>${D.length}</b>편</span><span><b>${years.length}</b>해 (${years.at(-1)}–${years[0]})</span>` : '';
   chips();
@@ -99,7 +101,7 @@ function open(id, keepScroll) {
   $('next').dataset.to = list[k + 1]?.id ?? '';
   const body = m.b.length
     ? m.b.map(l => `<p${/^[•\-–]/.test(l) ? ' class="li"' : ''}>${esc(l)}</p>`).join('')
-    : '<div class="todo"><p>아직 글로 옮기지 않은 메모예요.</p><button class="big sub" data-edit>글 적기</button></div>';
+    : `<div class="todo"><p>${m.bak ? '글은 하루에 몇 번 자동으로 옮겨져요. 기다리지 않고 직접 적으셔도 돼요.' : '아직 글로 옮기지 않은 메모예요.'}</p><button class="big sub" data-edit>글 적기</button></div>`;
   const top = $('vbody').scrollTop;
   $('vbody').innerHTML = `<div class="pair"><div class="photo"><img alt="${esc(title(m))} 원본 메모 사진" id="big" data-src="photos/${esc(id)}"><div class="hint">사진을 누르면 크게 볼 수 있어요</div></div>
   <div class="text"><div class="d">${esc(m.d)}</div><h2>${esc(title(m))}</h2><div class="tags">${m.g.map(g => `<button class="tag" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
@@ -214,6 +216,22 @@ function backup() {
   });
 }
 
+// 옮겨 적은 글이 드라이브에 있으면 아직 글이 없는 메모에 넣는다. 앱을 열 때와 다시 볼 때 한 번씩 묻는다.
+const asked = new Set();
+async function pullTexts() {
+  const ids = D.filter(m => m.up && m.bak && !m.b.length && !m.tx && !asked.has(m.id)).map(m => m.id).slice(0, 50);
+  if (!ids.length) return;
+  ids.forEach(id => asked.add(id));
+  try {
+    for (const [id, text] of Object.entries(await fetchTexts(ids))) {
+      const m = D.find(x => x.id === id), r = parseTranscript(text, TOPICS);
+      if (!r) console.error('글 파일 모양이 달라요', id);
+      if (!r || !m || m.b.length || m.tx) continue;
+      await editMemo(id, { ...(r.date ? dateFields(r.date) : {}), t: m.t || r.title, b: r.b, n: r.n, g: m.g.length ? m.g : r.g, tx: true });
+    }
+  } catch (e) { console.error('글 받아 오기', e); }
+}
+
 function edit(id) {
   const m = D.find(x => x.id === id);
   if (!m?.up) return;
@@ -300,6 +318,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') $('next').click();
 });
 addEventListener('hashchange', fromHash);
+document.addEventListener('visibilitychange', () => { if (stop && !document.hidden) { asked.clear(); pullTexts(); } });
 addEventListener('online', () => { if (stop) backup(); });
 addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
 

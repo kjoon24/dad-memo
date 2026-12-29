@@ -10,7 +10,7 @@ service cloud.firestore {
 
     // 웹앱에서 올린 메모(up == true)의 모양
     function validUpload(m) {
-      return m.keys().hasOnly(['y', 's', 'd', 'date', 't', 'g', 'b', 'n', 'up', 'at', 'hidden', 'bak'])
+      return m.keys().hasOnly(['y', 's', 'd', 'date', 't', 'g', 'b', 'n', 'up', 'at', 'hidden', 'bak', 'tx'])
         && m.keys().hasAll(['y', 's', 'd', 'date', 't', 'g', 'b', 'up', 'at'])
         && m.y is int && m.s is int
         && m.d is string && m.d.size() < 60
@@ -21,6 +21,7 @@ service cloud.firestore {
         && m.get('n', []) is list
         && m.get('hidden', false) is bool
         && m.get('bak', false) is bool
+        && m.get('tx', false) is bool
         && m.up == true;
     }
 

@@ -33,6 +33,16 @@ const base64 = (buf, type) => new Promise((ok, no) => {
   r.readAsDataURL(new Blob([buf], { type }));
 });
 
+// 옮겨 적은 글을 받아 온다. { 메모ID: 글 파일 내용 }
+export async function fetchTexts(ids) {
+  const url = await backupUrl();
+  if (!url) return {};
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({ texts: ids.slice(0, 50), token: await idToken() }) });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error);
+  return out.found;
+}
+
 let timer;
 // report(남은 장수, 막혔는지)
 export function send(report) {

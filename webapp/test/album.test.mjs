@@ -8,6 +8,7 @@ import {
   writeBatch, serverTimestamp, Bytes, setLogLevel,
 } from 'firebase/firestore';
 import { withOrder } from '../scripts/seed.mjs';
+import { parseTranscript } from '../src/transcript.js';
 
 const project = 'demo-dad-memo', FAMILY = 'family@dad-memo.example', owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
 setLogLevel('silent');
@@ -80,6 +81,7 @@ test('백업 주소는 가족이 읽기만 한다', async () => {
   await denied(setDoc(ref, { url: 'https://x.example' }));
   await denied(getDoc(doc(stranger.db, 'settings', 'backup')));
   await updateDoc(doc(family.db, 'memos', 'new1'), { bak: true });
+  await updateDoc(doc(family.db, 'memos', 'new1'), { b: ['글'], tx: true });
 });
 
 test('모양이 다른 메모와 너무 큰 사진은 막는다', async () => {
@@ -91,4 +93,11 @@ test('모양이 다른 메모와 너무 큰 사진은 막는다', async () => {
 test('날짜 없는 메모는 앞 메모 자리에 남는다', () => {
   const d = ['2021년 표어', '2021. 5. 14. (금)', '날짜 없음', '2021. 5. 21.'].map((d, i) => ({ i, y: 2021, d }));
   assert.deepEqual(withOrder([...d, { i: 4, y: 2022, d: '날짜 없음' }]).map(m => m.s), [0, 514, 514, 521, 0]);
+});
+
+test('글 파일은 맞는 모양만 받는다', () => {
+  const ok = parseTranscript('{"date":"2026-12-25","title":" 성탄 ","body":["첫 줄 ","",3],"topics":["기도","없는 주제"],"notes":[]}', ['감사·찬양', '기도']);
+  assert.deepEqual(ok, { title: '성탄', date: '2026-12-25', b: ['첫 줄'], n: [], g: ['기도'] });
+  assert.equal(parseTranscript('{"date":"2026-02-31","body":["가"]}', []).date, null);
+  for (const bad of ['', 'null', '{"body":[]}', '{"body":"글"}']) assert.equal(parseTranscript(bad, []), null);
 });
