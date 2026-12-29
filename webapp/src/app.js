@@ -272,6 +272,28 @@ async function store(id, patch) {
   catch (e) { console.error(e); busy = false; $('sgo').disabled = false; say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', true); }
 }
 
+/* ---- 앱으로 설치하기 ---- */
+let installer = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('install').hidden = installed();
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
+addEventListener('appinstalled', () => { installer = null; $('install').hidden = true; });
+$('install').onclick = async () => {
+  if (installer) {
+    const e = installer;
+    installer = null; // 한 번만 쓸 수 있다
+    await e.prompt();
+    return;
+  }
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = /KAKAOTALK/i.test(ua)
+    ? ['카카오톡 안에서는 설치할 수 없어요. 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.', '열린 화면에서 이 버튼을 다시 눌러 주세요.']
+    : ios ? ['브라우저의 <b>공유</b> 버튼을 눌러 주세요.', '<b>홈 화면에 추가</b>를 눌러 주세요.']
+    : ['브라우저의 <b>메뉴</b> 버튼을 눌러 주세요.', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.'];
+  sheet(`<h2>앱으로 설치하기</h2><ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>`);
+};
+
 /* ---- 누르기 ---- */
 $('cam').onclick = () => $('fcam').click();
 $('gal').onclick = $('fab').onclick = () => $('fgal').click();

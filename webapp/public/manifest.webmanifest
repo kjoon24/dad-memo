@@ -2,6 +2,7 @@
   "name": "아버지의 메모",
   "short_name": "아버지 메모",
   "lang": "ko",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d4a37",

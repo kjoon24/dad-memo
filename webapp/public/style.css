@@ -144,3 +144,12 @@ footer{padding-bottom:100px}
 .hero p,.up p,.lock p,.done p,footer{word-break:keep-all}
 .up .bk{margin:12px 0 0;font-size:15px}
 .kept{margin:18px 0 0;font-size:15px;color:var(--mute)}
+
+/* 앱 설치 */
+.hero{position:relative}
+.install{position:absolute;top:10px;right:10px;z-index:1;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.install[hidden]{display:none}
+.install svg{width:22px;height:22px}
+.steps{margin:0;padding-left:1.4em;font-size:18px;line-height:1.7}
+.steps li{margin-bottom:10px;word-break:keep-all}
+@media(min-width:761px){.install{top:16px;right:16px}.hero-in{padding-right:52px}}
