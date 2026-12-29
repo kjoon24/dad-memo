@@ -15,7 +15,7 @@ a{color:inherit}
 .hero h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700}
 .hero p{margin:0;color:#cfe0d6;font-size:16px;max-width:30em}
 .hero .stat{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 18px;color:#e6f0ea;font-size:15px}
-.hero .stat b{font-size:22px;color:#fff;margin-right:4px}
+.hero .stat b{font-size:22px;color:#fff;margin-right:2px}
 
 /* 거르기 */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}

@@ -84,7 +84,7 @@ function update(all) {
   D = all.filter(m => !m.hidden).sort(order);
   pullTexts();
   const years = yearsOf();
-  $('stat').innerHTML = D.length ? `<span><b>${D.length}</b>편</span><span><b>${years.length}</b>해 (${years.at(-1)}–${years[0]})</span>` : '';
+  $('stat').innerHTML = D.length ? `<span><b>${D.length}</b>편</span><span><b>${years.length}</b>년 (${years.at(-1)}–${years[0]})</span>` : '';
   chips();
   render();
   if (cur) { D.some(m => m.id === cur) ? open(cur, true) : close(); } else fromHash();
