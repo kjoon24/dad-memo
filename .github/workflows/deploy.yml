@@ -48,3 +48,9 @@ jobs:
           token_format: access_token # 권한을 못 받으면 여기서 까닭을 보여 주고 멈춘다
           access_token_lifetime: 600s
       - run: npx firebase deploy --only firestore:rules,hosting --project "$PROJECT" --non-interactive
+      - name: 올라간 앱이 지금 코드와 같은지 확인
+        run: |
+          for f in index.html app.js style.css config.json; do
+            curl -fsS --compressed --retry 3 "https://$PROJECT.web.app/$f?check=$GITHUB_RUN_ID" | cmp - "public/$f" && echo "$f 같음"
+          done
+          curl -fsSI "https://$PROJECT.web.app/style.css" | grep -i '^cache-control'
