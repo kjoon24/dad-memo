@@ -114,20 +114,67 @@ function open(id, keepScroll) {
   load($('big'));
   $('view').classList.add('open');
   document.body.style.overflow = 'hidden';
-  if (location.hash !== '#m-' + id) history.replaceState(null, '', '#m-' + id);
+  syncSoon();
 }
 function close() {
   const el = cur && document.querySelector(`.card[data-id="${CSS.escape(cur)}"]`);
   cur = null;
   $('view').classList.remove('open');
   document.body.style.overflow = '';
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  syncSoon();
   if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
 }
 function fromHash() {
+  if (going) return;
   const m = /^#m-([\w-]+)$/.exec(location.hash);
-  if (m) open(m[1]); else if (cur) close();
+  if (m) open(m[1]);
 }
+function zoom(on) {
+  $('zoom').className = on ? 'zoom open fit' : 'zoom';
+  syncSoon();
+}
+
+/* ---- 뒤로가기 ----
+   거르기와 열린 화면(메모, 올리기·고치기 창, 큰 사진) 수만큼 방문 기록을 쌓아 둔다.
+   그래서 휴대폰의 뒤로가기는 앱을 끄지 않고 바로 앞 화면으로 돌아간다. */
+history.scrollRestoration = 'manual';
+const isOpen = id => $(id).classList.contains('open');
+const filtered = () => st.y != null || !!st.g || !!st.q;
+const depth = () => filtered() + !!cur + isOpen('sheet') + isOpen('zoom');
+function clearFilter() {
+  clearTimeout(qt);
+  st.y = st.g = null;
+  st.q = $('q').value = '';
+  chips(); render(); syncSoon();
+}
+let going = false, queued = false;
+function syncSoon() {
+  if (queued) return;
+  queued = true; // 한 번에 닫고 여는 일은 묶어서 맞춘다
+  queueMicrotask(() => { queued = false; sync(); });
+}
+function sync() {
+  if (going) return;
+  const home = location.pathname + location.search, url = cur ? '#m-' + cur : home;
+  if (!history.state) history.replaceState({ n: 0 }, '', home);
+  let n = history.state.n;
+  const want = depth();
+  if (n > want) { going = true; history.go(want - n); return; }
+  if (n === want) history.replaceState({ n }, '', url);
+  while (n < want) history.pushState({ n: ++n }, '', url);
+}
+addEventListener('popstate', () => {
+  if (going) { going = false; sync(); return; }
+  const n = history.state?.n ?? 0;
+  while (depth() > n) {
+    if (isOpen('zoom')) zoom(false);
+    else if (isOpen('sheet')) { closeSheet(); if (isOpen('sheet')) break; } // 올리는 중에는 닫지 않는다
+    else if (cur) close();
+    else clearFilter();
+  }
+  if (!cur) fromHash();
+  syncSoon();
+});
 
 /* ---- 올리기와 고치기 화면 ---- */
 let onGo = null, busy = false;
@@ -141,6 +188,7 @@ function sheet(html, go, action) {
   say('');
   $('sheet').classList.add('open');
   document.body.style.overflow = 'hidden';
+  syncSoon();
 }
 function say(text, bad) { $('smsg').textContent = text; $('smsg').classList.toggle('bad', !!bad); }
 function closeSheet() {
@@ -149,6 +197,7 @@ function closeSheet() {
   drafts = [];
   $('sheet').classList.remove('open');
   if (!cur) document.body.style.overflow = '';
+  syncSoon();
 }
 // 오래 걸리면 안내한다. 인터넷이 끊기면 commit은 연결될 때까지 기다린다.
 async function patient(job) {
@@ -317,31 +366,30 @@ $('sbody').addEventListener('click', e => {
   if ('more' in b.dataset) { closeSheet(); $('fgal').click(); }
 });
 
-$('years').onclick = e => { const b = e.target.closest('.chip'); if (b) { st.y = b.dataset.y ? +b.dataset.y : null; chips(); render(); } };
-$('topics').onclick = e => { const b = e.target.closest('.chip'); if (b) { st.g = b.dataset.g || null; chips(); render(); } };
+$('years').onclick = e => { const b = e.target.closest('.chip'); if (b) { st.y = b.dataset.y ? +b.dataset.y : null; chips(); render(); syncSoon(); } };
+$('topics').onclick = e => { const b = e.target.closest('.chip'); if (b) { st.g = b.dataset.g || null; chips(); render(); syncSoon(); } };
 let qt;
-$('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value.trim(); render(); }, 150); });
-$('reset').onclick = () => { st.y = st.g = null; st.q = $('q').value = ''; chips(); render(); };
+$('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value.trim(); render(); syncSoon(); }, 150); });
+$('reset').onclick = clearFilter;
 $('list').onclick = e => { const c = e.target.closest('.card'); if (c) open(c.dataset.id); };
 $('close').onclick = close;
 $('prev').onclick = $('next').onclick = e => { if (e.currentTarget.dataset.to) open(e.currentTarget.dataset.to); };
 $('vbody').onclick = e => {
-  if (e.target.id === 'big' && e.target.src) { $('zimg').src = e.target.src; $('zoom').className = 'zoom open fit'; }
+  if (e.target.id === 'big' && e.target.src) { $('zimg').src = e.target.src; zoom(true); }
   if (e.target.closest('[data-edit]')) edit(cur);
   const g = e.target.closest('.tag[data-g]');
   if (g) { st.g = g.dataset.g; st.y = null; chips(); render(); close(); scrollTo({ top: document.querySelector('.bar').offsetTop }); }
 };
 $('zoom').onclick = () => $('zoom').classList.toggle('fit');
-$('zclose').onclick = () => { $('zoom').className = 'zoom'; };
+$('zclose').onclick = () => zoom(false);
 addEventListener('keydown', e => {
-  if ($('zoom').classList.contains('open')) { if (e.key === 'Escape') $('zoom').className = 'zoom'; return; }
+  if ($('zoom').classList.contains('open')) { if (e.key === 'Escape') zoom(false); return; }
   if ($('sheet').classList.contains('open')) { if (e.key === 'Escape') closeSheet(); return; }
   if (!cur) return;
   if (e.key === 'Escape') close();
   if (e.key === 'ArrowLeft') $('prev').click();
   if (e.key === 'ArrowRight') $('next').click();
 });
-addEventListener('hashchange', fromHash);
 document.addEventListener('visibilitychange', () => { if (stop && !document.hidden) { asked.clear(); pullTexts(); } });
 addEventListener('online', () => { if (stop) backup(); });
 addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
