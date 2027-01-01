@@ -12,6 +12,16 @@ bash webapp/setup.sh
 
 프로젝트를 고르고 비밀번호를 정하면 데이터베이스, 로그인, 웹앱, 기존 메모 151편이 한 번에 준비됩니다. 코드를 고친 뒤 다시 올릴 때도 같은 명령을 씁니다. 가족 비밀번호를 바꿀 때도 같습니다.
 
+## 자동 배포
+
+`.github/workflows/deploy.yml`이 정해진 브랜치에 코드가 올라올 때마다 앱과 `firestore.rules`를 배포합니다. 풀 리퀘스트로는 배포하지 않습니다. 처음 한 번만 Cloud Shell에서 아래를 실행합니다.
+
+```
+bash webapp/scripts/auto-deploy.sh
+```
+
+저장소에 열쇠를 두지 않습니다. 구글이 이 저장소의 정해진 브랜치에서 온 요청인지 확인하고 잠깐 쓰는 권한만 내줍니다(Workload Identity Federation). 그 권한으로는 배포만 할 수 있고 메모는 읽을 수 없습니다. 다만 `firestore.rules`를 바꿀 수 있으니 저장소에 쓸 수 있는 사람은 가족으로 한정해 주세요.
+
 ## 구성
 
 - 요금제: Spark(무료, 카드 등록 없음). Cloud Storage는 유료 요금제(Blaze)가 필요해서, 사진을 1MB 아래로 줄여 Firestore에 넣습니다. 무료 한도는 저장 1GiB, 읽기 하루 5만 건, 내려받기 월 10GiB입니다.

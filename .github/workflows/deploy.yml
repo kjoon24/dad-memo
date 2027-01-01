@@ -1,0 +1,48 @@
+# 코드가 올라오면 웹앱을 파이어베이스에 배포한다.
+# 저장소에 열쇠를 두지 않는다. 구글이 이 저장소의 정해진 브랜치인지 확인하고 몇 분짜리 권한만 내준다.
+# 그 설정은 webapp/scripts/auto-deploy.sh가 한다. 배포할 브랜치를 바꾸면 그 파일도 같이 바꾼다.
+name: 웹앱 배포
+on:
+  push:
+    branches: [main]
+    paths: ['webapp/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: deploy
+
+env:
+  PROJECT: dad-memo
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: webapp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run build
+      # config.json은 저장소에 없다. 지금 앱이 쓰는 것을 그대로 받아 쓴다.
+      - id: config
+        run: |
+          curl -fsS --retry 3 -o public/config.json "https://$PROJECT.web.app/config.json"
+          jq -e --arg p "$PROJECT" '.projectId == $p and (.apiKey | length > 0) and (.emulator | not)' public/config.json > /dev/null
+          number=$(jq -er '.appId | capture("^1:(?<n>[0-9]+):web:").n' public/config.json)
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/${{ steps.config.outputs.number }}/locations/global/workloadIdentityPools/github/providers/dad-memo
+          service_account: github-deploy@${{ env.PROJECT }}.iam.gserviceaccount.com
+      - run: npx firebase deploy --only firestore:rules,hosting --project "$PROJECT" --non-interactive
