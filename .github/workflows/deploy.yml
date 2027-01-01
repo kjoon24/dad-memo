@@ -4,7 +4,7 @@
 name: 웹앱 배포
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-af2r01]
     paths: ['webapp/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
