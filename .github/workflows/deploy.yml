@@ -45,4 +45,6 @@ jobs:
         with:
           workload_identity_provider: projects/${{ steps.config.outputs.number }}/locations/global/workloadIdentityPools/github/providers/dad-memo
           service_account: github-deploy@${{ env.PROJECT }}.iam.gserviceaccount.com
+          token_format: access_token # 권한을 못 받으면 여기서 까닭을 보여 주고 멈춘다
+          access_token_lifetime: 600s
       - run: npx firebase deploy --only firestore:rules,hosting --project "$PROJECT" --non-interactive
