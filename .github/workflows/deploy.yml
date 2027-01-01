@@ -51,6 +51,7 @@ jobs:
       - name: 올라간 앱이 지금 코드와 같은지 확인
         run: |
           for f in index.html app.js style.css config.json; do
-            curl -fsS --compressed --retry 3 "https://$PROJECT.web.app/$f?check=$GITHUB_RUN_ID" | cmp - "public/$f" && echo "$f 같음"
+            curl -fsS --compressed --retry 3 "https://$PROJECT.web.app/$f?check=$GITHUB_RUN_ID" | cmp - "public/$f"
+            echo "$f 같음"
           done
           curl -fsSI "https://$PROJECT.web.app/style.css" | grep -i '^cache-control'
