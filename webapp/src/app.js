@@ -327,7 +327,9 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || navi
 $('install').hidden = installed();
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 addEventListener('appinstalled', () => { installer = null; $('install').hidden = true; });
-$('install').onclick = async () => {
+$('install').onclick = install;
+async function install() {
+  if (samsung) { toChrome(); return; }
   if (installer) {
     const e = installer;
     installer = null; // 한 번만 쓸 수 있다
@@ -341,11 +343,31 @@ $('install').onclick = async () => {
     : ios ? ['브라우저의 <b>공유</b> 버튼을 눌러 주세요.', '<b>홈 화면에 추가</b>를 눌러 주세요.']
     : ['브라우저의 <b>메뉴</b> 버튼을 눌러 주세요.', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.'];
   sheet(`<h2>앱으로 설치하기</h2><ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>`);
-};
+}
+
+/* ---- 삼성 인터넷 ----
+   크롬은 사진 목록을 스스로 띄우지만 삼성 인터넷은 휴대폰의 앱 목록에 맡겨서, 갤러리가 빠지면 웹에서 넣을 방법이 없다. accept와 multiple을 어떻게 바꿔도 같아서(2027-01 갤럭시에서 확인) 크롬으로 안내한다. */
+const samsung = /Android.*SamsungBrowser/.test(navigator.userAgent);
+const chromeLink = `intent://${location.host}/?install#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end`;
+function toChrome(picking) {
+  sheet(`<h2>${picking ? '갤러리에서 고르려면 크롬이 필요해요' : '크롬으로 설치해 주세요'}</h2>
+    <p class="lead">삼성 인터넷에서는 사진을 고를 때 갤러리가 안 나올 수 있어요. 크롬으로 한 번만 다시 설치하면 갤러리에서 바로 고를 수 있어요.</p>
+    <div class="pick"><a class="big" href="${esc(chromeLink)}">크롬으로 열기</a>${picking ? '<button class="big sub" data-files>그냥 파일에서 고르기</button>' : ''}</div>
+    <p class="lead after">크롬이 열리지 않으면 <button class="link" data-copy>앨범 주소 복사</button>를 누르고, 크롬을 열어 주소 칸에 붙여 넣어 주세요.</p>`);
+}
+// 삼성 인터넷에서 넘어왔으면 로그인한 뒤 설치를 바로 권한다.
+function welcome() {
+  if (!new URLSearchParams(location.search).has('install')) return;
+  history.replaceState(history.state, '', location.pathname + location.hash);
+  if (installed() || samsung) return;
+  sheet(`<h2>이제 앱으로 설치해 주세요</h2><p class="lead">설치가 끝나면 새로 생긴 아이콘으로 열어 주세요. 삼성 인터넷으로 설치한 예전 앱은 지우셔도 돼요. 메모는 그대로 있어요.</p>
+    <div class="pick"><button class="big" data-install>앱으로 설치하기</button></div>`);
+}
+const gallery = () => samsung ? toChrome(true) : $('fgal').click();
 
 /* ---- 누르기 ---- */
 $('cam').onclick = () => $('fcam').click();
-$('gal').onclick = $('fab').onclick = () => $('fgal').click();
+$('gal').onclick = $('fab').onclick = gallery;
 for (const f of [$('fcam'), $('fgal')]) f.addEventListener('change', () => { choose([...f.files]); f.value = ''; });
 new IntersectionObserver(([e]) => { $('fab').hidden = e.isIntersecting; }).observe($('up'));
 
@@ -363,7 +385,12 @@ $('sbody').addEventListener('click', e => {
     drafts.length ? showDrafts() : closeSheet();
   }
   if (b.dataset.see) { closeSheet(); open(b.dataset.see); }
-  if ('more' in b.dataset) { closeSheet(); $('fgal').click(); }
+  if ('more' in b.dataset) { closeSheet(); gallery(); }
+  if ('files' in b.dataset) { closeSheet(); $('fgal').click(); }
+  if ('install' in b.dataset) { closeSheet(); install(); }
+  if ('copy' in b.dataset) {
+    navigator.clipboard.writeText(`${location.origin}/?install`).then(() => { b.textContent = '복사했어요'; }, () => { b.textContent = location.host; });
+  }
 });
 
 $('years').onclick = e => { const b = e.target.closest('.chip'); if (b) { st.y = b.dataset.y ? +b.dataset.y : null; chips(); render(); syncSoon(); } };
@@ -421,6 +448,7 @@ onUser(user => {
   $('lock').classList.toggle('hide', !!user);
   $('lf').hidden = !!user;
   if (!user) return;
+  welcome();
   stop = watchMemos(update, e => { console.error(e); $('list').innerHTML = '<div class="empty">메모를 불러오지 못했어요. 새로고침해 주세요.</div>'; });
   backup();
 });
